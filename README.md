@@ -16,23 +16,34 @@ An XGBoost regression model that predicts log10 of fatigue crack growth rate (da
 
 An RMSE of 0.52 corresponds to a typical error of about 3.3 times the measured rate.
 
-## Files
+## Repository layout
 
-All files are in the main folder.
+```
+Failure-Analysis-Final-Project/
+├── README.md
+├── requirements.txt                 created when the notebook runs
+├── notebooks/
+│   ├── S355_crack_growth_model_v4.ipynb    current notebook
+│   └── history/
+│       ├── S355_crack_growth_model_v2.ipynb    development record
+│       └── S355_crack_growth_model_v3.ipynb    previous final version
+├── src/
+│   └── fcgr_utils.py                shared module
+├── data/
+│   ├── S355_FCGR_Air_Compiled.csv   original S355 datasheet (supply this file)
+│   ├── AM2022_slim.csv.gz           AM2022 data in the model's format
+│   ├── Database_slim.csv.gz         fatigue crack growth database in the model's format
+│   └── material_properties_v2.csv   modulus, UTS and elongation by Test ID (property tests only)
+├── models/                          trained models, created when the notebook runs
+├── figures/                         report figures, created when the notebook runs
+└── report/
+    └── FCGR_Final_Project_Report.docx
+```
 
-| File | Purpose |
-|---|---|
-| `S355_crack_growth_model_v4.ipynb` | Current notebook: baselines, nested tuning, prediction intervals, figures |
-| `fcgr_utils.py` | Shared module: loading, splitting, fitting, evaluation, prediction |
-| `S355_FCGR_Air_Compiled.csv` | Original S355 datasheet. **Not included; supply this file** |
-| `AM2022_slim.csv.gz` | AM2022 data in the model's format |
-| `Database_slim.csv.gz` | Fatigue crack growth database in the model's format |
-| `material_properties_v2.csv` | Modulus, UTS and elongation by Test ID; used only for property tests |
-| `S355_crack_growth_model_v3.ipynb` | Previous final notebook, kept as a record |
-| `S355_crack_growth_model_v2.ipynb` | Development record: tuning, feature tests, test-level model |
-| `FCGR_Final_Project_Report.docx` | Final project report |
+**Notes**
 
-**Created when the notebook runs:** `requirements.txt`, `xgb_seed0.json` to `xgb_seed4.json`, `xgb_all_alloys.json`, `xgb_q05.json`, `xgb_q50.json`, `xgb_q95.json`, `training_ranges.json`, and the figures `fig1_model_vs_baseline.png` to `fig4_sample_predictions.png`.
+- The v4 notebook reads data from `../data/`, imports the module from `../src/`, and writes models to `../models/` and figures to `../figures/`. Run it from the `notebooks/` folder.
+- The history notebooks were written for a flat folder, so they use the old paths and will not run as they are. They are kept as a record of the development.
 
 ## Setup
 
@@ -46,8 +57,8 @@ In a Jupyter cell, use `%pip install ...` instead, then restart the kernel.
 
 ## Running the notebook
 
-1. Place `S355_FCGR_Air_Compiled.csv` in the same folder as the notebook.
-2. Open `S355_crack_growth_model_v4.ipynb`.
+1. Place `S355_FCGR_Air_Compiled.csv` in `data/`. It is not included in the repository, so it must be supplied.
+2. Open `notebooks/S355_crack_growth_model_v4.ipynb`.
 3. Restart the kernel and run the cells from the top, in order. Each section depends on earlier ones.
 
 The notebook has four switches at the top: `RUN_BASELINES`, `RUN_NESTED`, `RUN_INTERVALS` and `RUN_SCREEN_COMPARE`. Nested tuning and the screen comparison are the slowest. Set them to `False` for a quick run.
@@ -56,13 +67,15 @@ Section 1 prints a log of every removed row, with counts. Check that the final c
 
 ## Using the model
 
-Run from the same folder as the model files:
+Run from the `notebooks/` folder:
 
 ```python
+import sys
+sys.path.insert(0, "../src")
 from fcgr_utils import CrackGrowthModel, predict_spread
 
-models = [CrackGrowthModel(model_path=f"xgb_seed{s}.json",
-                           ranges_path="training_ranges.json") for s in range(5)]
+models = [CrackGrowthModel(model_path=f"../models/xgb_seed{s}.json",
+                           ranges_path="../models/training_ranges.json") for s in range(5)]
 mean_log, sd_log = predict_spread(models, dK_MPa=[20], R_ratio=[0.1],
                                   yield_MPa=[355], is_HAZ=0)
 print(10 ** mean_log)   # da/dN in mm/cycle
